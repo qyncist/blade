@@ -1,0 +1,44 @@
+{
+  "clip_seconds": 39.3,
+  "frames": 982,
+  "frames_with_both_fencers_measured": 910,
+  "torso_length_m_calibrated": 0.519,
+  "avg_distance_m": 2.47,
+  "median_distance_m": 2.47,
+  "closest_distance_m": 0.87,
+  "closest_distance_time_s": 10.72,
+  "max_distance_m": 3.73,
+  "fencers": {
+    "LEFT": {
+      "name": "CANNONE",
+      "lunges": 4,
+      "avg_lunge_peak_foot_speed_mps": 3.5,
+      "avg_lunge_peak_hip_speed_mps": 2.06,
+      "max_foot_speed_mps": 4.43,
+      "pct_time_advancing_or_lunging": 45.9,
+      "pct_time_retreating": 34.0,
+      "pct_time_holding": 20.2,
+      "frames_tracked": 982,
+      "tracker_id_changes": 1,
+      "tracker_ids": [
+        2,
+        16
+      ]
+    },
+    "RIGHT": {
+      "name": "SIKLÓSI",
+      "lunges": 4,
+      "avg_lunge_peak_foot_speed_mps": 2.98,
+      "avg_lunge_peak_hip_speed_mps": 2.04,
+      "max_foot_speed_mps": 3.38,
+      "pct_time_advancing_or_lunging": 38.7,
+      "pct_time_retreating": 36.9,
+      "pct_time_holding": 24.4,
+      "frames_tracked": 982,
+      "tracker_id_changes": 0,
+      "tracker_ids": [
+        1
+      ]
+    }
+  }
+}

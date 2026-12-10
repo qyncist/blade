@@ -1,0 +1,9 @@
+# CPU is fine. Install torch first from https://download.pytorch.org/whl/cpu (run.sh does this).
+ultralytics>=8.3
+lap
+opencv-python
+numpy
+pandas
+matplotlib
+pillow
+yt-dlp
