@@ -65,16 +65,15 @@ def rr(d, box, r, fill=None, outline=None, width=1):
 def base_canvas():
     im = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(im)
-    d.text((50, 30), "TRACKING AN OLYMPIC FINAL", font=F_TITLE, fill=TXT)
-    d.text((52, 112), "YOLO11-pose + ByteTrack on broadcast footage · Tokyo 2020 men's épée final",
-           font=F_TINY, fill=MUTED)
+    d.text((50, 30), C.VIDEO_KICKER, font=F_TITLE, fill=TXT)
+    d.text((52, 112), C.VIDEO_SUBTITLE, font=F_TINY, fill=MUTED)
     # piste panel
     rr(d, (30, PISTE_Y - 55, W - 30, PISTE_Y + 270), 26, fill=PANEL)
     d.text((55, PISTE_Y - 42), "TOP-DOWN PISTE VIEW", font=F_LBL, fill=MUTED)
     sy0, sy1 = PISTE_Y + 70, PISTE_Y + 150
-    d.rectangle((mx(-7), sy0, mx(7), sy1), fill=(120, 52, 74))
-    d.rectangle((mx(-7), sy0, mx(-5), sy1), fill=(90, 40, 58))
-    d.rectangle((mx(5), sy0, mx(7), sy1), fill=(90, 40, 58))
+    d.rectangle((mx(-7), sy0, mx(7), sy1), fill=C.DIAGRAM_RGB)
+    d.rectangle((mx(-7), sy0, mx(-5), sy1), fill=C.DIAGRAM_END_RGB)
+    d.rectangle((mx(5), sy0, mx(7), sy1), fill=C.DIAGRAM_END_RGB)
     for m in (-7, -5, -2, 2, 5, 7):
         d.line((mx(m), sy0, mx(m), sy1), fill=(235, 235, 235), width=3)
     for y in range(sy0, sy1, 14):
@@ -90,8 +89,7 @@ def base_canvas():
         y = chart_y(v)
         d.line((110, y, W - 60, y), fill=GRID, width=1)
         d.text((65, y - 13), f"{v}", font=F_TINY, fill=MUTED)
-    d.text((50, H - 62), "Footage: Olympic Games (YouTube) · Tokyo 2020 men's épée individual final",
-           font=F_TINY, fill=(100, 110, 128))
+    d.text((50, H - 62), C.VIDEO_FOOTER, font=F_TINY, fill=(100, 110, 128))
     return im
 
 
@@ -136,7 +134,7 @@ def main():
         b = min(n_all - 1, pk + 16)
         show_lunge[s_, a:b + 1] = True
     trail = [[], []]
-    sc = W / 1280.0
+    sc = W / float(C.FRAME_WIDTH)
 
     for f in range(n):
         ok, frame = cap.read()
