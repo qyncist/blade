@@ -24,11 +24,14 @@ This project takes regular TV footage of a fencing bout and produces:
 `./run.sh` produces the files that are not stored in this repository: `data/` (the downloaded window and `data/clip.mp4`), `outputs/demo_vertical.mp4`, and `outputs/tracks_raw.npz`. The GIF, screenshot, chart, CSVs, JSON, and QC images committed here are the results of that run.
 
 ```bash
-./run.sh                # first run creates venv/, installs CPU torch + requirements, then runs everything
+./run.sh                # tokyo: creates venv/, installs CPU torch + requirements, then runs everything
+./run.sh --bout tokyo   # same bout, named explicitly
 ./run.sh --skip-track   # reuse the saved pose tracks and redo only analytics + video
 ```
 
 A full run takes about 5 minutes on an 8-core CPU, with no GPU. That's about 100 s to download, about 2 min for pose tracking, and about 1 min to render.
+
+`tokyo` is the only bout configured today, and it is the bout these results come from. The lunge thresholds, the 0.35 m/s advance/retreat cut, and the 220 px identity jump live in `src/fencing_cv/config.py` and are shared. The URL, segments, names, frame width, piste color, and calibration frame live on the bout in `src/fencing_cv/bouts.py`. `tokyo` writes `data/` and `outputs/`. Another bout id writes `data/<id>/` and `outputs/<id>/`, so it does not overwrite this run. Add one by putting a `Bout` in that file, leave the thresholds alone, and re-run `./run.sh --bout tokyo` to confirm `outputs/summary.json` still matches the committed file before trusting the new bout.
 
 ## Footage
 
