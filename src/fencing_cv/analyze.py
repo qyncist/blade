@@ -77,7 +77,7 @@ def select_fencers(rows, n, frame_seg, piste_top, cam_dx=None):
     """Pick the two fencers in every frame and label them LEFT (0) / RIGHT (1).
 
     Rules (so a referee or official can never be labelled as a fencer):
-      1. on the piste: the person's lowest ankle must be inside the pink piste band
+      1. on the piste: the person's lowest ankle must be inside the piste band
          (band top - 0.3 band heights .. band bottom + 0.35 band heights). Referees and
          officials stand in front of the strip, lower in the image, and are dropped;
       2. continuity: each side keeps the candidate closest to its previous hip
@@ -127,7 +127,7 @@ def select_fencers(rows, n, frame_seg, piste_top, cam_dx=None):
             if len(order) >= 2:
                 sides = {0: order[0], 1: order[-1]}
             else:
-                sides = {0 if hip_x(order[0]) < 640 else 1: order[0]}
+                sides = {0 if hip_x(order[0]) < C.FRAME_MID_X else 1: order[0]}
         else:
             # best assignment of (up to) two candidates to the two sides
             best, best_cost = {}, np.inf
@@ -212,7 +212,7 @@ def main():
     dx = cam_dx
 
     # --- camera offset c (metres at screen centre) -----------------------------
-    cx0 = 640.0
+    cx0 = C.FRAME_MID_X
     cam = np.full(n, np.nan)
     snaps = np.zeros(n, int)
     for seg in np.unique(frame_seg):
@@ -254,7 +254,7 @@ def main():
     back_w = np.stack([world(back[s]) for s in range(2)])
     # a fencer half out of frame (camera zooming in after a touch) has an unreliable
     # pose: keep drawing the skeleton but exclude those frames from the metrics
-    edge = (box[..., 0] < 4) | (box[..., 2] > 1276)
+    edge = (box[..., 0] < C.EDGE_MARGIN) | (box[..., 2] > C.EDGE_X)
     for a in (hip_w, front_w, back_w):
         a[edge] = np.nan
     spread = np.abs(front_w - back_w)

@@ -5,17 +5,22 @@ not real motion. For every frame this module returns:
   * dx: how far the background moved on screen since the previous frame (pixels),
     from matching the white piste marking lines, falling back to the median
     Lucas-Kanade optical flow of strip/floor features when no line can be matched;
-  * the marking lines crossing the middle of the pink piste band, each flagged as
+  * the marking lines crossing the middle of the piste band, each flagged as
     dashed (the centre line is dashed on an FIE piste) or solid.
 analyze.py fuses these with the known piste layout to place fencers in metres.
+The band color comes from the active bout (Tokyo's strip is pink).
 """
 import cv2
 import numpy as np
 
+from . import config as C
 
-def strip_band(hsv):
-    pink = ((hsv[..., 0] > 150) | (hsv[..., 0] < 8)) & (hsv[..., 1] > 40) & (hsv[..., 2] > 80)
-    rows = np.where(pink.mean(1) > 0.3)[0]
+
+def strip_band(hsv, color=None):
+    if color is None:
+        color = C.PISTE_COLOR
+    mask = color.mask(hsv)
+    rows = np.where(mask.mean(1) > 0.3)[0]
     if len(rows) < 10:
         return None
     return int(rows.min()), int(rows.max())
@@ -73,11 +78,20 @@ def measure(video, boxes_per_frame, feet_per_frame, frame_seg):
     dx = np.zeros(n)
     all_lines, bands = [], []
     prev = None
+    checked = False
     for f in range(n):
         ok, img = cap.read()
         if not ok:
             all_lines.append([]); bands.append(None)
             continue
+        if not checked:
+            checked = True
+            if img.shape[1] != C.FRAME_WIDTH:
+                cap.release()
+                raise RuntimeError(
+                    f"{video} is {img.shape[1]}px wide, but bout {C.BOUT_ID!r} "
+                    f"is calibrated for {C.FRAME_WIDTH}px frames"
+                )
         g = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
         lines, band = find_lines(img, feet_per_frame.get(f, []))
         all_lines.append(lines); bands.append(band)
@@ -95,4 +109,5 @@ def measure(video, boxes_per_frame, feet_per_frame, frame_seg):
                     d = float(np.median(shifts))
             dx[f] = d
         prev = (g, lines, boxes_per_frame.get(f, []))
+    cap.release()
     return dx, all_lines, bands

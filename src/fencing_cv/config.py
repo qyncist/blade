@@ -1,35 +1,46 @@
-"""Project configuration: footage source, clip segments and analysis thresholds."""
+"""Method thresholds, plus the active bout's footage and calibration.
+
+Shared across bouts (do not retune these to make a new bout look right):
+
+  LUNGE_*, MOVE_SPEED, MAX_JUMP_PX, the pose model, and the FIE line positions.
+
+Per bout (see bouts.py): source, segments, names, frame width, piste color,
+calibration frame and the on-guard line pixel positions.
+"""
 from pathlib import Path
 
+from .bouts import BOUTS
+
 ROOT = Path(__file__).resolve().parents[2]
-DATA = ROOT / "data"
-OUT = ROOT / "outputs"
 MODELS = ROOT / "models"
 
-SOURCE_URL = "https://www.youtube.com/watch?v=j8BWUpctZX4"
-SOURCE_TITLE = "Fencing Mens Epée Individual Gold Medal | Tokyo Replays"
-SOURCE_CHANNEL = "Olympic Games (official YouTube channel)"
-BOUT = "Tokyo 2020 men's épée individual final: Romain Cannone (FRA) vs Gergely Siklósi (HUN)"
-
-# Download window (seconds into the YouTube video) and the wide side-on camera
-# segments we keep from it (seconds into the YouTube video, approximate to ~1 s
-# because yt-dlp cuts the window on a keyframe). Each segment ends with a touch;
-# close-ups and replays between them are skipped.
-WINDOW = (550.0, 695.0)          # 9:10 - 11:35
-# Each segment is trimmed at the end so it stops while both fencers are fully in
-# frame: after touch 1 the left fencer walks out of frame and the broadcast
-# dissolves; touch 2 ends with a dissolve; after touch 3 the right fencer walks
-# out of frame.
-SEGMENTS = [
-    (558.4, 569.96),             # ~9:18 - 9:30
-    (595.5, 611.34),             # ~9:55 - 10:11
-    (629.0, 640.88),             # ~10:29 - 10:41
-]
-
-LEFT_NAME = "CANNONE"
-RIGHT_NAME = "SIKLÓSI"
-LEFT_FLAG = "FRA"
-RIGHT_FLAG = "HUN"
+# Filled by activate(). Defaults are applied at import for the tokyo bout.
+DATA: Path
+OUT: Path
+BOUT_ID: str
+ACTIVE: object
+SOURCE_URL: str
+SOURCE_TITLE: str
+SOURCE_CHANNEL: str
+BOUT: str
+WINDOW: tuple
+SEGMENTS: tuple
+LEFT_NAME: str
+RIGHT_NAME: str
+LEFT_FLAG: str
+RIGHT_FLAG: str
+FRAME_WIDTH: int
+FRAME_MID_X: float
+EDGE_X: int
+PISTE_COLOR: object
+CALIB_FRAME: int
+CALIB_LINES_PX: tuple
+CALIB_LINES_M: float
+VIDEO_KICKER: str
+VIDEO_SUBTITLE: str
+VIDEO_FOOTER: str
+DIAGRAM_RGB: tuple
+DIAGRAM_END_RGB: tuple
 
 POSE_MODEL = "yolo11m-pose.pt"
 TRACKER = "bytetrack.yaml"
@@ -37,20 +48,14 @@ IMGSZ = 960
 CONF = 0.25
 FPS = 25.0
 
-# --- Metric calibration ------------------------------------------------------
-# On an FIE piste the two on-guard lines are 4 m apart. In clip frame 27 they sit
-# at x = 220 px and x = 1074 px (found by camera.find_lines / checked by hand),
-# so 213.5 px = 1 m at the fencers' depth. We compare that with the fencers' torso
-# length in the same frame to get a torso length in metres, then use the torso as
-# a scale bar in every other frame (this handles the camera zooming).
-CALIB_FRAME = 27
-CALIB_LINES_PX = (220.0, 1074.0)
-CALIB_LINES_M = 4.0
-
-# Known marking positions along the piste (m from centre). Centre line is dashed.
+# Known marking positions along an FIE piste (m from centre). Centre line is dashed.
 SOLID_LINES_M = [-7.0, -5.0, -2.0, 2.0, 5.0, 7.0]
 
-# --- Event detection (metres, seconds) -----------------------------------------
+# A box whose left edge is inside this many pixels, or whose right edge is past
+# FRAME_WIDTH - EDGE_MARGIN, is treated as cut off by the frame.
+EDGE_MARGIN = 4
+
+# --- Event detection (metres, seconds). Shared. Leave these fixed for a new bout.
 LUNGE_SPREAD_GAIN = 0.30     # ankle-to-ankle spread grows by >= this within LUNGE_WINDOW
 LUNGE_WINDOW = 0.32
 LUNGE_FOOT_SPEED = 2.0       # front-foot forward speed (m/s) at some point in the lunge
@@ -62,3 +67,56 @@ MOVE_SPEED = 0.35            # |hip speed| above this = advancing / retreating (
 # Fencer selection: a candidate further than this (px, camera-pan compensated) from a
 # side's last hip position cannot be assigned to that side.
 MAX_JUMP_PX = 220
+
+
+def activate(bout_id: str):
+    """Point every per-bout setting at `bout_id`. Thresholds above stay as they are."""
+    global DATA, OUT, BOUT_ID, ACTIVE
+    global SOURCE_URL, SOURCE_TITLE, SOURCE_CHANNEL, BOUT
+    global WINDOW, SEGMENTS, LEFT_NAME, RIGHT_NAME, LEFT_FLAG, RIGHT_FLAG
+    global FRAME_WIDTH, FRAME_MID_X, EDGE_X, PISTE_COLOR
+    global CALIB_FRAME, CALIB_LINES_PX, CALIB_LINES_M
+    global VIDEO_KICKER, VIDEO_SUBTITLE, VIDEO_FOOTER, DIAGRAM_RGB, DIAGRAM_END_RGB
+
+    try:
+        bout = BOUTS[bout_id]
+    except KeyError:
+        known = ", ".join(sorted(BOUTS))
+        raise SystemExit(f"unknown bout {bout_id!r}. known bouts: {known}") from None
+
+    BOUT_ID = bout.id
+    ACTIVE = bout
+    # tokyo keeps the original paths so the committed outputs stay where they are.
+    if bout.id == "tokyo":
+        DATA = ROOT / "data"
+        OUT = ROOT / "outputs"
+    else:
+        DATA = ROOT / "data" / bout.id
+        OUT = ROOT / "outputs" / bout.id
+
+    SOURCE_URL = bout.source_url
+    SOURCE_TITLE = bout.source_title
+    SOURCE_CHANNEL = bout.source_channel
+    BOUT = bout.label
+    WINDOW = bout.window
+    SEGMENTS = bout.segments
+    LEFT_NAME = bout.left_name
+    RIGHT_NAME = bout.right_name
+    LEFT_FLAG = bout.left_flag
+    RIGHT_FLAG = bout.right_flag
+    FRAME_WIDTH = bout.frame_width
+    FRAME_MID_X = bout.frame_mid_x
+    EDGE_X = bout.edge_x
+    PISTE_COLOR = bout.piste_color
+    CALIB_FRAME = bout.calib_frame
+    CALIB_LINES_PX = bout.calib_lines_px
+    CALIB_LINES_M = bout.calib_lines_m
+    VIDEO_KICKER = bout.video_kicker
+    VIDEO_SUBTITLE = bout.video_subtitle
+    VIDEO_FOOTER = bout.video_footer
+    DIAGRAM_RGB = bout.diagram_rgb
+    DIAGRAM_END_RGB = bout.diagram_end_rgb
+    return bout
+
+
+activate("tokyo")

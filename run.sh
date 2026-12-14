@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # One command: set up the venv (first run only) and run the whole pipeline.
+# Pass --bout <id> to select a bout from src/fencing_cv/bouts.py (default: tokyo).
 set -euo pipefail
 cd "$(dirname "$0")"
 if [ ! -x venv/bin/python ]; then
